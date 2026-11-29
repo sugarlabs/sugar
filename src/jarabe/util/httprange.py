@@ -21,6 +21,9 @@ to read a small part of it. Uses Downloader as a backend, and runs the
 regular main loop while waiting for data.
 """
 
+import errno
+from os import SEEK_CUR, SEEK_END, SEEK_SET
+
 from gi.repository import Gtk
 
 from jarabe.util.downloader import Downloader
@@ -56,6 +59,9 @@ class _HttpRangeFileObject(object):
     def tell(self):
         return self._offset
 
+    def seekable(self):
+        return True
+
     def size(self):
         if self._size is None:
             self._do_download('get_size')
@@ -69,21 +75,29 @@ class _HttpRangeFileObject(object):
             end = self.size()
         else:
             end = self._offset + size
+            if self._size is not None:
+                end = min(end, self._size)
 
-        self._complete = False
+        if end <= self._offset:
+            return b''
 
         self._do_download('download', start=self._offset, end=end - 1)
         data = self._result.get_data()
         self._offset += len(data)
         return data
 
-    def seek(self, offset, whence=0):
-        if whence == 0:
-            self._offset = offset
-        elif whence == 1:
-            self._offset += offset
-        elif whence == 2:
-            self._offset = self.size() + offset
+    def seek(self, offset, whence=SEEK_SET):
+        if whence == SEEK_CUR:
+            offset += self._offset
+        elif whence == SEEK_END:
+            offset += self.size()
+        elif whence != SEEK_SET:
+            raise ValueError('Invalid seek mode: %r' % whence)
+
+        if offset < 0:
+            raise OSError(errno.EINVAL, 'Negative seek position')
+        self._offset = offset
+        return offset
 
 
 def open(url):
