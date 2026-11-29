@@ -48,7 +48,7 @@ An example::
 """
 
 import logging
-from xml.etree.ElementTree import XML
+from xml.etree.ElementTree import ParseError, XML
 
 from gi.repository import GLib
 from gi.repository import GObject
@@ -103,32 +103,39 @@ class _UpdateChecker(GObject.GObject):
 
         if result is None:
             _logger.error('No XML update data returned from ASLO')
+            self.emit('check-complete', None)
             return
 
-        document = XML(result.get_data())
+        try:
+            document = XML(result.get_data())
+        except ParseError as error:
+            self.emit('check-complete', error)
+            return
 
         if document.find(_FIND_DESCRIPTION) is None:
             _logger.debug('Bundle %s not available in the server for the '
                           'version %s',
                           self._bundle.get_bundle_id(),
                           config.version)
-            version = None
-            link = None
-            size = None
+            self.emit('check-complete', None)
+            return
+
+        version_text = document.findtext(_FIND_VERSION)
+        link = document.findtext(_FIND_LINK)
+        if not version_text or not link:
+            _logger.warning('ASLO update entry is missing a version or link')
             self.emit('check-complete', None)
             return
 
         try:
-            version = NormalizedVersion(document.find(_FIND_VERSION).text)
+            version = NormalizedVersion(version_text)
         except InvalidVersionError:
             _logger.exception('Exception occurred while parsing version')
             self.emit('check-complete', None)
             return
 
-        link = document.find(_FIND_LINK).text
-
         try:
-            size = int(document.find(_FIND_SIZE).text) * 1024
+            size = int(document.findtext(_FIND_SIZE, '0')) * 1024
         except ValueError:
             _logger.exception('Exception occurred while parsing size')
             size = 0
@@ -167,14 +174,13 @@ class AsloUpdater(object):
             GLib.idle_add(self._check_next_update)
 
     def _check_next_update(self):
-        total = self._total_bundles_to_check
-        current = total - len(self._bundles_to_check)
-        progress = current / float(total)
-
         if not self._bundles_to_check:
             self._completion_cb(self._updates)
             return
 
+        total = self._total_bundles_to_check
+        current = total - len(self._bundles_to_check)
+        progress = current / float(total)
         bundle = self._bundles_to_check.pop()
         _logger.debug("Checking %s", bundle.get_bundle_id())
         self._progress_cb(bundle.get_name(), progress)
