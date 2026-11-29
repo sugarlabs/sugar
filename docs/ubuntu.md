@@ -5,6 +5,17 @@ Using Sugar on Ubuntu
 
 In relation to Sugar, Ubuntu is a downstream distribution project that can be used to run Sugar.
 
+Ubuntu 26.04 LTS (Resolute Raccoon)
+-----------------------------------
+
+Sugar 0.121 is available as the [sucrose package](https://packages.ubuntu.com/resolute/sucrose) in the Universe repository.
+
+    sudo apt update
+    sudo apt install sucrose
+
+-   log out,
+-   [log in with the Sugar desktop selected](https://github.com/sugarlabs/docs/blob/master/src/sugar-logging-in.md).
+
 Ubuntu 24.04 (Noble Numbat)
 -------------------
 
