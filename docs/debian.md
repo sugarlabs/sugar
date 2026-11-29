@@ -8,12 +8,13 @@ In relation to Sugar, Debian is a downstream distribution project that can be us
 Using Sugar on Debian
 ---------------------
 
-Sugar is available in Debian:
+Sugar is available in Debian as the [sucrose metapackage](https://packages.debian.org/stable/sucrose).
 
--   install Debian in the usual way, see [debian.org](https://www.debian.org/), and [debian-installer](https://www.debian.org/releases/stretch/debian-installer/),
+-   install Debian using the [current stable installer](https://www.debian.org/releases/stable/debian-installer/),
 -   when the install has completed, log in, install Sugar, a display manager, and reboot,
 
 ```
+sudo apt update
 sudo apt install sucrose lightdm
 exec sudo reboot
 ```
