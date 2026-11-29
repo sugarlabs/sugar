@@ -76,8 +76,13 @@ def load_modules():
 
 
 def main():
+    arguments = sys.argv[1:]
+    if arguments == ['-h']:
+        cmd_help()
+        return
+
     try:
-        options, args = getopt.getopt(sys.argv[1:], 'h:s:g:c:l', [])
+        options, args = getopt.getopt(arguments, 'h:s:g:c:l', [])
     except getopt.GetoptError:
         cmd_help()
         sys.exit(2)
