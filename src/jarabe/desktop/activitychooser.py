@@ -29,7 +29,6 @@ from sugar3.graphics.toolbutton import ToolButton
 
 from jarabe.model import shell
 from jarabe.desktop.activitieslist import ActivitiesList
-from jarabe.util.normalize import normalize_string
 
 
 class TitleBox(Gtk.Toolbar):
@@ -97,6 +96,8 @@ class ActivityChooser(Gtk.Window):
             (Gdk.Screen.height() - style.GRID_CELL_SIZE * 2) * 2 / 3)
         self.connect('key-press-event', self.__key_press_event_cb)
         self.connect('realize', self.__realize_cb)
+        self.connect('map', self.__map_cb)
+        self.connect('unmap', self.__unmap_cb)
 
         self._list_view = ActivitiesList()
 
@@ -154,34 +155,34 @@ class ActivityChooser(Gtk.Window):
         self.destroy()
 
     def __realize_cb(self, widget):
-        shell.get_model().push_modal()
         self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
         window = self.get_window()
         window.set_accept_focus(True)
+
+    def __map_cb(self, widget):
         shell.get_model().push_modal()
 
+    def __unmap_cb(self, widget):
+        shell.get_model().pop_modal()
+
     def __toolbar_query_changed_cb(self, toolbar, query):
-        self._query = normalize_string(query.decode('utf-8'))
-        self._list_view.set_filter(self._query)
+        self._list_view.set_filter(query)
 
-        toolbar.search_entry._icon_selected = \
-            self._list_view.get_activities_selected()
+        entry = toolbar.search_entry
+        matches = self._list_view.get_activities_selected()
 
-        # verify if one off the selected names is a perfect match
-        # this is needed by th case of activities with names contained
-        # in other activities like 'Paint' and 'MusicPainter'
-        for activity in self._list_view.get_activities_selected():
+        # Prefer exact matches when other names contain the query.
+        for activity in matches:
             if activity['name'].upper() == query.upper():
-                toolbar.search_entry._icon_selected = [activity]
+                matches = [activity]
                 break
 
+        entry._icon_selected = matches
         # Don't change the selection if the entry has been autocompleted
-        if len(toolbar.search_entry._icon_selected) == 1 \
-           and not toolbar.search_entry.get_text() == activity['name']:
-            pos = toolbar.search_entry.get_position()
-            toolbar.search_entry.set_text(
-                toolbar.search_entry._icon_selected[0]['name'])
-            toolbar.search_entry.select_region(pos, -1)
+        if len(matches) == 1 and entry.get_text() != matches[0]['name']:
+            pos = entry.get_position()
+            entry.set_text(matches[0]['name'])
+            entry.select_region(pos, -1)
 
     def __key_press_event_cb(self, widget, event):
         keyname = Gdk.keyval_name(event.keyval)
@@ -194,7 +195,7 @@ class ActivityChooser(Gtk.Window):
         if widget == self.search_bar.search_entry:
             if event.keyval == Gdk.KEY_Return:
                 model = self.tree_view.get_model()
-                if len(model) > 1:
+                if len(model) != 1:
                     return True
 
                 row = model[0]
