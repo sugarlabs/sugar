@@ -70,12 +70,12 @@ def _get_interpreter(exec_file):
     else:
         abs_path = _which(exec_file)
         if not abs_path:
-            return exec_file
+            return [exec_file]
 
-    f = open(abs_path)
-    line = f.readline(100)
-    if line.startswith('#!'):
-        cmds = line[2:].strip().split(' ')
+    with open(abs_path, 'rb') as f:
+        line = f.readline(256)
+    if line.startswith(b'#!'):
+        cmds = os.fsdecode(line[2:]).split()
         cmds.append(abs_path)
 
         if '/usr/bin/env' in cmds:
@@ -83,7 +83,7 @@ def _get_interpreter(exec_file):
 
         return cmds
 
-    return exec_file
+    return [exec_file]
 
 
 if args.debug:
