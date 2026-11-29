@@ -14,11 +14,11 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from unicodedata import normalize
+from unicodedata import combining, name, normalize
 
 
 def normalize_string(unicode_string):
-    """Return unicode_string normalized for searching.
+    """Return lowercase text with Latin accents removed for searching.
 
     >>> normalize_string(u'Mónica Viñao')
     'monica vinao'
@@ -26,5 +26,16 @@ def normalize_string(unicode_string):
     >>> normalize_string(u'Ábaco')
     'abaco'
 
+    >>> normalize_string('ガ') == normalize('NFKD', 'ガ')
+    True
+
     """
-    return normalize('NFKD', unicode_string).lower()
+    characters = []
+    base = None
+    for char in normalize('NFKD', unicode_string).lower():
+        if not combining(char):
+            base = char
+        elif base is not None and name(base, '').startswith('LATIN '):
+            continue
+        characters.append(char)
+    return ''.join(characters)
