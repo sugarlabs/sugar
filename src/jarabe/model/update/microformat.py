@@ -27,7 +27,6 @@ import locale
 import logging
 from tempfile import NamedTemporaryFile
 
-from io import StringIO
 from configparser import ConfigParser
 from zipfile import ZipFile
 from urllib.parse import urljoin
@@ -412,14 +411,13 @@ class MetadataLookup(GObject.GObject):
         # get icondata
         if have_activity_info:
             icon_name = self._activity_info_lookup('icon')
-        if not name and have_library_info:
-            icon_name = self._library_info_lookup('icon')
-        icon_path = os.path.join(self._prefix, 'activity',
-                                 '%s.svg' % icon_name)
+            if icon_name:
+                icon_path = os.path.join(self._prefix, 'activity',
+                                         '%s.svg' % icon_name)
         if icon_path is not None and icon_path in self._namelist:
             icon_data = self._zf.read(icon_path)
             # save the icon to a temporary file
-            with NamedTemporaryFile(mode='w', suffix='.svg',
+            with NamedTemporaryFile(suffix='.svg',
                                     delete=False) as iconfile:
                 iconfile.write(icon_data)
                 self._icon_file_name = iconfile.name
@@ -436,14 +434,14 @@ class MetadataLookup(GObject.GObject):
             if filename not in self._namelist:
                 continue
             cp = ConfigParser()
-            cp.read_file(StringIO(self._zf.read(filename)))
+            cp.read_string(self._zf.read(filename).decode('utf-8'))
             return cp.get('Activity', 'name')
         return None
 
     def _activity_info_lookup(self, parameter):
         filename = os.path.join(self._prefix, 'activity', 'activity.info')
         cp = ConfigParser()
-        cp.read_file(StringIO(self._zf.read(filename)))
+        cp.read_string(self._zf.read(filename).decode('utf-8'))
         if cp.has_option('Activity', parameter):
             return cp.get('Activity', parameter)
         return ''
@@ -451,7 +449,7 @@ class MetadataLookup(GObject.GObject):
     def _library_info_lookup(self, parameter):
         filename = os.path.join(self._prefix, 'library', 'library.info')
         cp = ConfigParser()
-        cp.read_file(StringIO(self._zf.read(filename)))
+        cp.read_string(self._zf.read(filename).decode('utf-8'))
         if cp.has_option('Library', parameter):
             return cp.get('Library', parameter)
         return ''
