@@ -13,6 +13,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import logging
+
 from gi.repository import Gtk
 from gi.repository import Gdk
 from gi.repository import GObject
@@ -52,8 +54,13 @@ class EventArea(GObject.GObject):
         self._settings_changed_cb(settings, None)
 
         screen = Wnck.Screen.get_default()
-        screen.connect('window-stacking-changed',
-                       self._window_stacking_changed_cb)
+        if screen is None:
+            logging.warning(
+                'EventArea: no Wnck screen available (running under '
+                'Wayland?); skipping window stacking tracking')
+        else:
+            screen.connect('window-stacking-changed',
+                           self._window_stacking_changed_cb)
 
     def _box(self, tag):
         box = Gtk.Invisible()

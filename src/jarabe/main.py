@@ -161,6 +161,9 @@ def _complete_desktop_startup():
 
 
 def _check_for_window_manager(screen):
+    if screen is None:
+        return
+
     wm_name = screen.get_window_manager_name()
     if wm_name is None:
         return
@@ -202,9 +205,17 @@ def _start_window_manager():
     _cursor_theme = _cursor_theme_settings.get_string('cursor-theme')
     _cursor_theme_settings.set_string('cursor-theme', 'sugar')
 
+    screen = Wnck.Screen.get_default()
+    if screen is None:
+        logging.warning(
+            'No Wnck screen available (running under Wayland?); '
+            'skipping window manager tracking')
+        global _window_manager_started
+        _window_manager_started = True
+        return
+
     _restart_window_manager()
 
-    screen = Wnck.Screen.get_default()
     screen.connect('window-manager-changed', __window_manager_changed_cb)
 
     _check_for_window_manager(screen)
@@ -212,7 +223,8 @@ def _start_window_manager():
 
 def _stop_window_manager():
     _cursor_theme_settings.set_string('cursor-theme', _cursor_theme)
-    _metacity_process.terminate()
+    if _metacity_process is not None:
+        _metacity_process.terminate()
 
 
 def _begin_desktop_startup():
@@ -228,13 +240,13 @@ def _begin_desktop_startup():
     home_window = homewindow.get_instance()
     home_window.show()
 
-
-def __intro_window_done_cb(window):
-    _begin_desktop_startup()
-
     global _window_manager_started
     if _window_manager_started:
         _complete_desktop_startup()
+
+
+def __intro_window_done_cb(window):
+    _begin_desktop_startup()
 
 
 def cleanup_temporary_files():
@@ -378,4 +390,5 @@ def main():
     _stop_window_manager()
 
 
-main()
+if __name__ == '__main__':
+    main()

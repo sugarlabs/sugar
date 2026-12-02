@@ -400,10 +400,15 @@ class ShellModel(GObject.GObject):
         GObject.GObject.__init__(self)
 
         self._screen = Wnck.Screen.get_default()
-        self._screen.connect('window-opened', self._window_opened_cb)
-        self._screen.connect('window-closed', self._window_closed_cb)
-        self._screen.connect('active-window-changed',
-                             self._active_window_changed_cb)
+        if self._screen is None:
+            logging.warning(
+                'ShellModel: no Wnck screen available (running under '
+                'Wayland?); window tracking disabled')
+        else:
+            self._screen.connect('window-opened', self._window_opened_cb)
+            self._screen.connect('window-closed', self._window_closed_cb)
+            self._screen.connect('active-window-changed',
+                                 self._active_window_changed_cb)
 
         self.zoom_level_changed = dispatch.Signal()
 
@@ -417,7 +422,8 @@ class ShellModel(GObject.GObject):
         self._launchers = {}
         self._modal_dialogs_counter = 0
 
-        self._screen.toggle_showing_desktop(True)
+        if self._screen is not None:
+            self._screen.toggle_showing_desktop(True)
 
         settings = Gio.Settings.new('org.sugarlabs')
         self._maximum_open_activities = settings.get_int(
@@ -462,9 +468,11 @@ class ShellModel(GObject.GObject):
                                      new_level=new_level)
 
         show_desktop = new_level is not self.ZOOM_ACTIVITY
-        self._screen.toggle_showing_desktop(show_desktop)
+        if self._screen is not None:
+            self._screen.toggle_showing_desktop(show_desktop)
 
-        if new_level is self.ZOOM_ACTIVITY:
+        if new_level is self.ZOOM_ACTIVITY and \
+                self._active_activity is not None:
             # activate the window, in case it was iconified
             # (e.g. during sugar launch, the Journal starts in this state)
             window = self._active_activity.get_window()
@@ -690,8 +698,12 @@ class ShellModel(GObject.GObject):
 
     def _remove_activity(self, home_activity):
         if home_activity == self._active_activity:
-            windows = Wnck.Screen.get_default().get_windows_stacked()
-            windows.reverse()
+            screen = Wnck.Screen.get_default()
+            if screen is not None:
+                windows = screen.get_windows_stacked()
+                windows.reverse()
+            else:
+                windows = []
             for window in windows:
                 new_activity = self._get_activity_by_xid(window.get_xid())
                 if new_activity is not None:

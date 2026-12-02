@@ -66,7 +66,13 @@ class ObjectChooser(Gtk.Window):
             self.connect('realize', self.__realize_cb, parent)
 
             screen = Wnck.Screen.get_default()
-            screen.connect('window-closed', self.__window_closed_cb, parent)
+            if screen is None:
+                logging.warning(
+                    'ObjectChooser: no Wnck screen available (running under '
+                    'Wayland?); skipping parent close tracking')
+            else:
+                screen.connect(
+                    'window-closed', self.__window_closed_cb, parent)
 
         vbox = Gtk.VBox()
         self.add(vbox)
