@@ -140,7 +140,7 @@ class ConnectionWatcher(GObject.GObject):
     def get_connections(self):
         return list(self._connections.values())
 
-    def __error_handler_cb(exception):
+    def __error_handler_cb(self, exception):
         logging.debug(
             'Exception from asynchronous method call:\n%s' % exception)
 
