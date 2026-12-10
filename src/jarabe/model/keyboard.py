@@ -14,13 +14,47 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import ctypes
 import logging
+import os
 
 import gi
 gi.require_version('Xkl', '1.0')
 from gi.repository import Gio
 from gi.repository import GdkX11
 from gi.repository import Xkl
+
+
+_XKB_USE_CORE_KBD = 0x0100
+_MOD2_MASK = 0x10
+
+
+def _enable_numlock():
+    display_name = os.environ.get('DISPLAY')
+    if not display_name:
+        return
+
+    try:
+        x11 = ctypes.cdll.LoadLibrary('libX11.so.6')
+        x11.XOpenDisplay.restype = ctypes.c_void_p
+        x11.XkbLockModifiers.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_uint,
+            ctypes.c_uint,
+            ctypes.c_uint,
+        ]
+        x11.XFlush.argtypes = [ctypes.c_void_p]
+        x11.XCloseDisplay.argtypes = [ctypes.c_void_p]
+
+        xdisplay = x11.XOpenDisplay(display_name.encode('utf-8'))
+        if xdisplay:
+            x11.XkbLockModifiers(
+                xdisplay, _XKB_USE_CORE_KBD, _MOD2_MASK, _MOD2_MASK
+            )
+            x11.XFlush(xdisplay)
+            x11.XCloseDisplay(xdisplay)
+    except Exception:
+        logging.exception('Error enabling NumLock during keyboard setup')
 
 
 def setup():
@@ -63,5 +97,7 @@ def setup():
 
         if have_config:
             configrec.activate(engine)
+
+        _enable_numlock()
     except Exception:
         logging.exception('Error during keyboard configuration')
