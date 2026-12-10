@@ -80,4 +80,11 @@ cat > "$debug_file_path" << EOF
 EOF
 fi
 
+# python3 -m puts the current directory, usually $HOME, first in the
+# module search path, so a file such as ~/random.py would be imported
+# instead of the module Sugar asked for.  -P (Python 3.11 or later)
+# leaves it out.
+if python3 -P -c '' 2>/dev/null; then
+    exec python3 -P -m jarabe.main
+fi
 exec python3 -m jarabe.main
