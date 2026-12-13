@@ -13,7 +13,7 @@ AM_INIT_AUTOMAKE([1.9 foreign dist-xz no-dist-gzip])
 AM_MAINTAINER_MODE
 
 PYTHON=python3
-AM_PATH_PYTHON
+AM_PATH_PYTHON([3.11])
 
 AS_IF([$PYTHON -m em </dev/null >/dev/null 2>&1], AC_MSG_RESULT([empy found]), AC_MSG_ERROR([empy not found]))
 
