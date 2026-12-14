@@ -14,7 +14,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from unicodedata import normalize
+from unicodedata import category, normalize
 
 
 def normalize_string(unicode_string):
@@ -27,4 +27,6 @@ def normalize_string(unicode_string):
     'abaco'
 
     """
-    return normalize('NFKD', unicode_string).lower()
+    decomposed = normalize('NFKD', unicode_string).lower()
+    return ''.join(character for character in decomposed
+                   if not category(character).startswith('M'))
