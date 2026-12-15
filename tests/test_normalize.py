@@ -1,3 +1,4 @@
+
 # Copyright (C) 2026 Sugar Labs
 #
 # This program is free software: you can redistribute it and/or modify
@@ -24,6 +25,15 @@ class TestNormalizeString(unittest.TestCase):
 
     def test_normalizes_accents_in_names(self):
         self.assertEqual(normalize_string(u'Mónica Viñao'), 'monica vinao')
+
+    def test_preserves_devanagari_vowel_signs(self):
+        self.assertEqual(normalize_string(u'कि'), u'कि')
+
+    def test_preserves_arabic_diacritics(self):
+        self.assertEqual(normalize_string(u'بَ'), u'بَ')
+
+    def test_handles_mixed_scripts(self):
+        self.assertEqual(normalize_string(u'Áकि'), u'aकि')
 
 
 if __name__ == '__main__':
