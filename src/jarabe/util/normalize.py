@@ -1,3 +1,4 @@
+
 # -*- coding: utf-8 -*-
 # Copyright (C) 2012 One Laptop Per Child
 #
@@ -14,7 +15,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from unicodedata import normalize
+from unicodedata import category, name, normalize
 
 
 def normalize_string(unicode_string):
@@ -27,4 +28,18 @@ def normalize_string(unicode_string):
     'abaco'
 
     """
-    return normalize('NFKD', unicode_string).lower()
+    decomposed = normalize('NFKD', unicode_string).lower()
+
+    result = []
+    previous_is_latin = False
+
+    for character in decomposed:
+        if category(character).startswith('M'):
+            if previous_is_latin:
+                continue
+        else:
+            previous_is_latin = name(character, '').startswith('LATIN ')
+
+        result.append(character)
+
+    return ''.join(result)
