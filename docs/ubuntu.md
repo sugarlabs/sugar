@@ -5,6 +5,8 @@ Using Sugar on Ubuntu
 
 In relation to Sugar, Ubuntu is a downstream distribution project that can be used to run Sugar.
 
+On macOS, see [Run Sugar Desktop on a Mac with UTM](macos-utm.md).
+
 Ubuntu 24.04 (Noble Numbat)
 -------------------
 
