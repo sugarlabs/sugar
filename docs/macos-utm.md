@@ -57,6 +57,37 @@ If the Sugar Terminal activity fails to launch, use Ubuntu's Terminal from the
 Ubuntu desktop session. You can also open a guest text console with
 **Ctrl+Alt+F3** and sign in at the console prompt.
 
+### Terminal fails with a `readfp` error
+
+In Ubuntu Terminal, check the latest activity log:
+
+```sh
+ls -t ~/.sugar/default/logs/*Terminal*.log | head -1 | xargs -r tail -n 25
+```
+
+If the traceback shows `conf.readfp(f)` and an `AttributeError` for `readfp`,
+the activity uses a method [removed in Python 3.12](https://docs.python.org/3.12/whatsnew/3.12.html#configparser).
+If you already have a personal copy of Terminal, inspect it before making
+changes. Otherwise, copy the packaged activity and update the call locally:
+
+```sh
+(
+  set -e
+  activity="$HOME/Activities/Terminal.activity"
+  mkdir -p "$HOME/Activities"
+  if [ -e "$activity" ]; then
+    echo "A personal Terminal copy already exists. Stopping."
+    exit 1
+  fi
+  cp -R /usr/share/sugar/activities/Terminal.activity "$activity"
+  sed -i 's/conf\.readfp(f)/conf.read_file(f)/g' "$activity/terminal.py"
+  grep -n 'conf.read_file(f)' "$activity/terminal.py"
+)
+```
+
+Sign back into Sugar, launch Terminal from the activity list, and run
+`echo "Terminal works"` to check that the shell responds.
+
 ## Develop and test in the VM
 
 Use the [development environment guide](development-environment.md) to choose
