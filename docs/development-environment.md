@@ -45,6 +45,8 @@ For Debian users, see also [Using Sugar on Debian](debian.md), or see how to ins
 
 For Ubuntu users, see also [Using Sugar on Ubuntu](ubuntu.md), or see how to install `sucrose` below.
 
+On macOS, see [Run Sugar Desktop on a Mac with UTM](macos-utm.md) to create an Ubuntu guest.
+
 Install the `sucrose` package;
 
     sudo apt install sucrose
