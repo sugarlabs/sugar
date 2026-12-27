@@ -73,6 +73,8 @@ class _PulseVolume(object):
         return proc.stdout
 
     def _get_default_device_name(self):
+        # This fallback is for pactl versions before 15.0, which also
+        # lack get-default-sink and get-default-source.
         info = self._run_pactl('info')
         if not info:
             return None
@@ -172,7 +174,7 @@ class PlaybackSound(_BaseSound):
     VOLUME_STEP = 10
 
     def __init__(self):
-        _BaseSound.__init__(self, _DEFAULT_SINK, 'sink')
+        super().__init__(_DEFAULT_SINK, 'sink')
         self._save_timeout_id = -1
 
     def _schedule_save(self):
@@ -181,11 +183,11 @@ class PlaybackSound(_BaseSound):
         self._save_timeout_id = GLib.timeout_add(_SAVE_TIMEOUT, self.save)
 
     def set_volume(self, new_volume):
-        _BaseSound.set_volume(self, new_volume)
+        super().set_volume(new_volume)
         self._schedule_save()
 
     def set_muted(self, new_state):
-        _BaseSound.set_muted(self, new_state)
+        super().set_muted(new_state)
         self._schedule_save()
 
     def save(self):
@@ -202,7 +204,7 @@ class PlaybackSound(_BaseSound):
 class CaptureSound(_BaseSound):
 
     def __init__(self):
-        _BaseSound.__init__(self, _DEFAULT_SOURCE, 'source')
+        super().__init__(_DEFAULT_SOURCE, 'source')
 
 
 sound = PlaybackSound()

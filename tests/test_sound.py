@@ -98,6 +98,16 @@ class TestPulseVolume(unittest.TestCase):
                                    '@DEFAULT_SINK@'])
         self.assertEqual(kwargs['env']['LC_ALL'], 'C')
 
+    def test_volume_follows_external_changes_before_falling_back(self):
+        vol = sound_mod._PulseVolume('@DEFAULT_SINK@', 'sink')
+        readings = ['Volume: mono: 25%', 'Volume: mono: 60%', None, None]
+        with patch.object(vol, '_run_pactl', side_effect=readings) as run:
+            self.assertEqual(vol.get_volume(), 25)
+            self.assertEqual(vol.get_volume(), 60)
+            self.assertEqual(run.call_count, 2)
+            self.assertEqual(vol.get_volume(), 60)
+            run.assert_called_with('info')
+
     def test_get_volume_clamped_above_100(self):
         vol = sound_mod._PulseVolume('@DEFAULT_SINK@', 'sink')
         stdout = 'Volume: mono: 85197 / 130% / 6.84 dB\n'
