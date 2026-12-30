@@ -55,6 +55,40 @@ immediately by the shell.
 """
 
 _DEFAULT_VIEW = 0
+
+
+def _invalidate_icon_cache(bundle):
+    """Evict cached surfaces and SVG data for a bundle's icon path.
+
+    sugar3.graphics.icon._IconBuffer caches rendered surfaces and SVG XML
+    keyed by file_name without checking file modification times, so upgrading
+    a bundle in place would otherwise keep displaying the old icon.
+    """
+    try:
+        icon_path = bundle.get_icon()
+    except (AttributeError, TypeError):
+        return
+
+    if not icon_path:
+        return
+
+    try:
+        from sugar3.graphics.icon import _IconBuffer
+    except ImportError:
+        return
+
+    surface_cache = getattr(_IconBuffer, '_surface_cache', None)
+    if surface_cache is not None:
+        for key in list(surface_cache.keys()):
+            if len(key) > 1 and key[1] == icon_path:
+                del surface_cache[key]
+
+    loader = getattr(_IconBuffer, '_loader', None)
+    svg_cache = getattr(loader, '_cache', None)
+    if svg_cache is not None and icon_path in svg_cache:
+        del svg_cache[icon_path]
+
+
 _instance = None
 
 
@@ -330,6 +364,7 @@ class BundleRegistry(GObject.GObject):
         with self._lock:
             self._bundles.append(bundle)
         if emit_signals:
+            _invalidate_icon_cache(bundle)
             self.emit('bundle-added', bundle)
         return bundle
 
@@ -343,6 +378,8 @@ class BundleRegistry(GObject.GObject):
                 break
         self._lock.release()
 
+        if removed is not None:
+            _invalidate_icon_cache(removed)
         if emit_signals and removed is not None:
             self.emit('bundle-removed', removed)
         return removed is not None
