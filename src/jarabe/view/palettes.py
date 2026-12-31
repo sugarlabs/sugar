@@ -158,15 +158,17 @@ class CurrentActivityPalette(BasePalette):
     def __stop_activate_cb(self, menu_item):
         self._home_activity.stop()
         pid = self._home_activity.get_pid()
-        GLib.timeout_add(3000, self.__kill_cb, pid, signal.SIGTERM)
-        GLib.timeout_add(4500, self.__kill_cb, pid, signal.SIGKILL)
+        if pid is not None and pid > 0:
+            GLib.timeout_add(3000, self.__kill_cb, pid, signal.SIGTERM)
+            GLib.timeout_add(4500, self.__kill_cb, pid, signal.SIGKILL)
         self.emit('done')
 
     def __kill_cb(self, pid, sig):
         try:
             os.kill(pid, sig)
-        finally:
-            return False
+        except ProcessLookupError:
+            pass
+        return False
 
 
 class ActivityPalette(Palette):
