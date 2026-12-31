@@ -65,6 +65,9 @@ class _HttpRangeFileObject(object):
         return self._size
 
     def read(self, size=-1):
+        if size == 0 or self._offset >= self.size():
+            return b''
+
         if size < 0:
             end = self.size()
         else:
