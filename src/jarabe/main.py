@@ -184,11 +184,25 @@ def __window_manager_failed_cb(fd, condition):
     return False
 
 
+def _metacity_no_compositing_option():
+    # metacity 3.38 added --compositor and warns that --no-composite is
+    # deprecated; older versions only understand --no-composite.
+    try:
+        usage = subprocess.check_output(['metacity', '--help'],
+                                        stderr=subprocess.STDOUT)
+    except (OSError, subprocess.CalledProcessError):
+        return '--no-composite'
+    if b'--compositor' in usage:
+        return '--compositor=none'
+    return '--no-composite'
+
+
 def _restart_window_manager():
     global _metacity_process, _metacity_sid
 
     _metacity_process = subprocess.Popen(
-        ['metacity', '--no-force-fullscreen', '--no-composite'],
+        ['metacity', '--no-force-fullscreen',
+         _metacity_no_compositing_option()],
         stdout=subprocess.PIPE)
     _metacity_sid = GLib.io_add_watch(_metacity_process.stdout, GLib.IO_HUP,
                                       __window_manager_failed_cb)
