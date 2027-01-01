@@ -14,7 +14,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from unicodedata import normalize
+
+from unicodedata import combining, normalize
 
 
 def normalize_string(unicode_string):
@@ -27,4 +28,7 @@ def normalize_string(unicode_string):
     'abaco'
 
     """
-    return normalize('NFKD', unicode_string).lower()
+    return ''.join(
+        char for char in normalize('NFKD', unicode_string).lower()
+        if not combining(char)
+    )
