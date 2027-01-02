@@ -255,7 +255,7 @@ class InplaceResultSet(BaseResultSet):
         elif query_text:
             expression = ''
             for word in query_text.split(' '):
-                expression += '(?=.*%s.*)' % word
+                expression += '(?=.*%s.*)' % re.escape(word)
             self._regex = re.compile(expression, re.IGNORECASE)
         else:
             self._regex = None
